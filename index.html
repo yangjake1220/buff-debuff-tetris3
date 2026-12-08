@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <title>DE/BUFF GAME - Tetris</title>
   <style>
+    * {
+      box-sizing: border-box;
+    }
     body {
       background: #1a1a24;
       color: #fff;
@@ -12,54 +15,62 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      height: 100vh;
+      min-height: 100vh;
       margin: 0;
+      padding: 16px;
       user-select: none;
     }
 
-    /* 왼쪽 화면 위 일시정지 버튼 */
-    #pause-btn {
+    /* 좌측 상단 컨트롤 버튼들 */
+    .top-left-controls {
       position: fixed;
-      top: 20px;
-      left: 20px;
+      top: 18px;
+      left: 18px;
+      display: flex;
+      gap: 8px;
+      z-index: 150;
+    }
+    .top-btn {
       background: #282836;
       color: #fff;
       border: 1px solid #666;
       border-radius: 8px;
-      padding: 10px 16px;
-      font-size: 14px;
+      padding: 10px 14px;
+      font-size: 13px;
       font-weight: bold;
       cursor: pointer;
-      z-index: 150;
       transition: background 0.15s, border-color 0.15s, transform 0.1s;
     }
-    #pause-btn:hover:not(:disabled) {
+    .top-btn:hover:not(:disabled) {
       background: #353548;
       border-color: #0DC2FF;
     }
-    #pause-btn:active:not(:disabled) {
+    .top-btn:active:not(:disabled) {
       transform: scale(0.97);
     }
-    #pause-btn:disabled {
+    .top-btn:disabled {
       opacity: 0.45;
       cursor: not-allowed;
     }
 
-    .game-container {
+    .game-layout {
       display: flex;
-      gap: 24px;
+      gap: 20px;
       align-items: flex-start;
+      justify-content: center;
+      flex-wrap: wrap;
     }
-    canvas {
-      border: 2px solid #fff;
-      background-color: #ffffff;
-      box-shadow: 0 0 15px rgba(255, 255, 255, 0.15);
-    }
-    .side-panel {
+    .side-column {
       display: flex;
       flex-direction: column;
-      gap: 16px;
-      width: 160px;
+      gap: 14px;
+      width: 164px;
+    }
+    canvas#tetris {
+      border: 2px solid #fff;
+      background-color: #ffffff;
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.15);
+      display: block;
     }
     .box {
       background: #282836;
@@ -70,23 +81,42 @@
     }
     .box h3 {
       margin: 0 0 8px 0;
-      font-size: 14px;
+      font-size: 13px;
       color: #aaa;
+      letter-spacing: 0.5px;
     }
     #score {
       font-size: 26px;
       font-weight: bold;
       color: #FFE138;
     }
+    #best-score {
+      font-size: 18px;
+      font-weight: bold;
+      color: #0DFF72;
+    }
+    #shield-badge {
+      margin-top: 8px;
+      display: none;
+      background: rgba(46, 204, 113, 0.18);
+      border: 1px solid #2ecc71;
+      color: #2ecc71;
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .mini-canvas {
+      border: 1px solid #555;
+      background-color: #000;
+      display: block;
+      margin: 0 auto;
+    }
     #next-wrapper {
       position: relative;
       width: 100px;
       height: 100px;
       margin: 0 auto;
-    }
-    #next-canvas {
-      border: 1px solid #555;
-      background-color: #000;
     }
     #next-hidden {
       display: none;
@@ -103,53 +133,85 @@
     }
     .debuff-list {
       text-align: left;
-      font-size: 13px;
-      min-height: 50px;
+      font-size: 12.5px;
+      min-height: 64px;
       color: #ff6b6b;
-      line-height: 1.5;
+      line-height: 1.55;
     }
     .controls {
-      margin-top: 16px;
-      font-size: 13px;
+      margin-top: 14px;
+      font-size: 12.5px;
       color: #bbb;
+      text-align: center;
+      line-height: 1.5;
     }
 
-    /* 시작 화면 모달 스타일 */
+    /* 시작 화면 모달 */
     #start-overlay {
       display: flex;
       position: fixed;
       top: 0; left: 0;
       width: 100%; height: 100%;
-      background: rgba(15, 15, 22, 0.92);
+      background: rgba(15, 15, 22, 0.93);
       align-items: center;
       justify-content: center;
       z-index: 300;
+      padding: 16px;
     }
     .start-modal {
       background: #222230;
       border: 2px solid #0DC2FF;
       border-radius: 16px;
-      padding: 40px 32px;
+      padding: 30px 26px;
       text-align: center;
-      width: 340px;
+      width: 400px;
+      max-width: 100%;
       box-shadow: 0 0 35px rgba(13, 194, 255, 0.25);
     }
     .start-title {
-      font-size: 34px;
+      font-size: 32px;
       font-weight: 900;
       letter-spacing: 2px;
-      margin: 0 0 28px 0;
+      margin: 0 0 10px 0;
       background: linear-gradient(90deg, #2ecc71, #FFE138, #ff4d4d);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
+    .start-best {
+      font-size: 14px;
+      color: #0DFF72;
+      font-weight: bold;
+      margin-bottom: 18px;
+    }
+    .rule-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      text-align: left;
+      font-size: 12px;
+      margin-bottom: 22px;
+    }
+    .rule-card {
+      background: #1a1a24;
+      border: 1px solid #3c3c52;
+      border-radius: 8px;
+      padding: 10px;
+      line-height: 1.45;
+    }
+    .rule-card strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 12.5px;
+    }
+    .buff-text { color: #2ecc71; }
+    .debuff-text { color: #ff6b6b; }
     #start-game-btn {
       background: #0DC2FF;
       color: #111;
       border: none;
       border-radius: 8px;
-      padding: 14px 32px;
-      font-size: 18px;
+      padding: 13px 30px;
+      font-size: 17px;
       font-weight: 900;
       letter-spacing: 1.5px;
       cursor: pointer;
@@ -162,7 +224,7 @@
       transform: scale(0.97);
     }
 
-    /* 일시정지 모달 스타일 */
+    /* 일시정지 모달 */
     #pause-overlay {
       display: none;
       position: fixed;
@@ -207,7 +269,7 @@
       transform: scale(0.97);
     }
 
-    /* 룰렛 모달 스타일 */
+    /* 룰렛 모달 */
     #roulette-overlay {
       display: none;
       position: fixed;
@@ -249,7 +311,6 @@
       height: 100%;
       border-radius: 50%;
       border: 4px solid #fff;
-      box-sizing: border-box;
       background: conic-gradient(#2ecc71 0deg 180deg, #e74c3c 180deg 360deg);
       transition: transform 2.2s cubic-bezier(0.15, 0.85, 0.25, 1);
       position: relative;
@@ -265,14 +326,14 @@
     .label-buff { right: 24px; }
     .label-debuff { left: 20px; }
     #roulette-status {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: bold;
       margin-top: 10px;
-      min-height: 48px;
+      min-height: 50px;
       line-height: 1.4;
     }
 
-    /* 게임 오버 모달 스타일 */
+    /* 게임 오버 모달 */
     #gameover-overlay {
       display: none;
       position: fixed;
@@ -297,13 +358,19 @@
       font-size: 32px;
       font-weight: 900;
       letter-spacing: 2px;
-      margin: 0 0 12px 0;
+      margin: 0 0 10px 0;
       text-shadow: 0 0 12px rgba(255, 42, 42, 0.5);
     }
     .gameover-score {
       color: #ddd;
-      font-size: 16px;
-      margin-bottom: 24px;
+      font-size: 15px;
+      margin-bottom: 6px;
+    }
+    .gameover-best {
+      color: #0DFF72;
+      font-size: 14px;
+      font-weight: bold;
+      margin-bottom: 22px;
     }
     #try-again-btn {
       background: #ff2a2a;
@@ -327,13 +394,35 @@
 </head>
 <body>
 
-  <!-- 왼쪽 상단 일시정지 버튼 -->
-  <button id="pause-btn" type="button" disabled>⏸ 일시정지</button>
+  <!-- 좌측 상단 일시정지 / 사운드 버튼 -->
+  <div class="top-left-controls">
+    <button id="pause-btn" class="top-btn" type="button" disabled>⏸ 일시정지</button>
+    <button id="sound-btn" class="top-btn" type="button">🔊 소리 ON</button>
+  </div>
 
   <!-- 시작 화면 모달 -->
   <div id="start-overlay">
     <div class="start-modal">
       <h1 class="start-title">DE/BUFF GAME</h1>
+      <div id="start-best-score" class="start-best">BEST SCORE: 0</div>
+
+      <div class="rule-grid">
+        <div class="rule-card">
+          <strong class="buff-text">✨ 버프 (50%)</strong>
+          • 디버프 1개 제거<br>
+          • 점수 +5 / +10<br>
+          • 맨 아래 1줄 삭제<br>
+          • 디버프 방어막 1회
+        </div>
+        <div class="rule-card">
+          <strong class="debuff-text">💀 디버프 (50%)</strong>
+          • 다음 조각 숨김<br>
+          • 낙하 속도 증가 (최대 Lv.4)<br>
+          • 점수 -5 감소<br>
+          • 좌우 조작 반전 (2조각)
+        </div>
+      </div>
+
       <button id="start-game-btn" type="button">START GAME</button>
     </div>
   </div>
@@ -346,21 +435,12 @@
     </div>
   </div>
 
-  <div class="game-container">
-    <canvas id="tetris" width="240" height="400"></canvas>
-
-    <div class="side-panel">
+  <!-- 메인 게임 레이아웃 -->
+  <div class="game-layout">
+    <div class="side-column">
       <div class="box">
-        <h3>점수</h3>
-        <div id="score">0</div>
-      </div>
-
-      <div class="box">
-        <h3>다음 조각</h3>
-        <div id="next-wrapper">
-          <canvas id="next-canvas" width="100" height="100"></canvas>
-          <div id="next-hidden">???</div>
-        </div>
+        <h3>HOLD (C / Shift)</h3>
+        <canvas id="hold-canvas" class="mini-canvas" width="100" height="100"></canvas>
       </div>
 
       <div class="box">
@@ -368,14 +448,39 @@
         <div id="active-debuffs" class="debuff-list">없음</div>
       </div>
     </div>
+
+    <canvas id="tetris" width="240" height="400"></canvas>
+
+    <div class="side-column">
+      <div class="box">
+        <h3>점수</h3>
+        <div id="score">0</div>
+        <div id="shield-badge">🛡️ 디버프 방어막 ON</div>
+      </div>
+
+      <div class="box">
+        <h3>최고 점수</h3>
+        <div id="best-score">0</div>
+      </div>
+
+      <div class="box">
+        <h3>다음 조각</h3>
+        <div id="next-wrapper">
+          <canvas id="next-canvas" class="mini-canvas" width="100" height="100"></canvas>
+          <div id="next-hidden">???</div>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <div class="controls">← → : 이동 | ↓ : 빠르게 내리기 | ↑ : 회전</div>
+  <div class="controls">
+    ← → : 이동 | ↑ : 회전 | ↓ : 빠르게 내리기 | Space : 하드 드롭 | C / Shift : 홀드
+  </div>
 
   <!-- 룰렛 모달 -->
   <div id="roulette-overlay">
     <div class="roulette-modal">
-      <h2 style="margin:0; font-size:20px;">🎰 줄 완성! 운명의 룰렛 🎰</h2>
+      <h2 id="roulette-heading" style="margin:0; font-size:20px;">🎰 줄 완성! 운명의 룰렛 🎰</h2>
       <div class="wheel-container">
         <div class="pointer"></div>
         <div id="wheel">
@@ -392,11 +497,76 @@
     <div class="gameover-modal">
       <h1 class="gameover-title">GOOD GAME</h1>
       <div id="final-score" class="gameover-score">최종 점수: 0</div>
+      <div id="final-best" class="gameover-best">최고 점수: 0</div>
       <button id="try-again-btn" type="button">TRY AGAIN</button>
     </div>
   </div>
 
   <script>
+    // --- Web Audio API 사운드 이펙트 ---
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function ensureContext() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function playTone(freq, duration, type = 'sine', gainVal = 0.08, delay = 0) {
+        if (!enabled) return;
+        const audioCtx = ensureContext();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      return {
+        setEnabled(val) { enabled = val; },
+        isEnabled() { return enabled; },
+        move() { playTone(220, 0.045, 'triangle', 0.05); },
+        rotate() { playTone(340, 0.06, 'sine', 0.06); },
+        hold() { playTone(280, 0.08, 'triangle', 0.07); },
+        hardDrop() { playTone(140, 0.09, 'square', 0.06); },
+        lineClear() {
+          playTone(523.25, 0.09, 'triangle', 0.09, 0);
+          playTone(659.25, 0.09, 'triangle', 0.09, 0.07);
+          playTone(783.99, 0.14, 'triangle', 0.1, 0.14);
+        },
+        buff() {
+          playTone(587.33, 0.1, 'sine', 0.09, 0);
+          playTone(880, 0.18, 'sine', 0.1, 0.09);
+        },
+        debuff() {
+          playTone(240, 0.12, 'sawtooth', 0.07, 0);
+          playTone(165, 0.2, 'sawtooth', 0.08, 0.1);
+        },
+        gameOver() {
+          playTone(300, 0.14, 'sawtooth', 0.08, 0);
+          playTone(240, 0.14, 'sawtooth', 0.08, 0.14);
+          playTone(180, 0.28, 'sawtooth', 0.09, 0.28);
+        }
+      };
+    })();
+
     const canvas = document.getElementById('tetris');
     const context = canvas.getContext('2d');
     context.scale(20, 20);
@@ -405,11 +575,18 @@
     const nextContext = nextCanvas.getContext('2d');
     nextContext.scale(20, 20);
 
+    const holdCanvas = document.getElementById('hold-canvas');
+    const holdContext = holdCanvas.getContext('2d');
+    holdContext.scale(20, 20);
+
     const colors = [null, '#FF0D72', '#0DC2FF', '#0DFF72', '#F538FF', '#FF8E0D', '#FFE138', '#3877FF'];
     const pieces = 'ILJOTSZ';
+    const BEST_SCORE_KEY = 'debuff_tetris_best_score_v1';
 
     const MAX_SPEED_LEVEL = 4;
     const SPEED_STEP_MS = 210;
+
+    let bestScore = parseInt(localStorage.getItem(BEST_SCORE_KEY) || '0', 10) || 0;
 
     let isStarted = false;
     let isPaused = false;
@@ -417,15 +594,26 @@
     let isGameOver = false;
     let baseDropInterval = 1000;
     let dropInterval = baseDropInterval;
+
     let activeDebuffs = {
       hideNext: false,
-      speedLevel: 0
+      speedLevel: 0,
+      reversePiecesLeft: 0
     };
+    let hasShield = false;
     let currentWheelRotation = 0;
+    let pendingRouletteQueue = 0;
 
     const pauseBtn = document.getElementById('pause-btn');
+    const soundBtn = document.getElementById('sound-btn');
     const pauseOverlay = document.getElementById('pause-overlay');
     const resumeBtn = document.getElementById('resume-btn');
+
+    soundBtn.addEventListener('click', () => {
+      const nextState = !SoundFX.isEnabled();
+      SoundFX.setEnabled(nextState);
+      soundBtn.innerText = nextState ? '🔊 소리 ON' : '🔇 소리 OFF';
+    });
 
     function syncPauseButton() {
       const canToggle = isStarted && !isGameOver && !isPaused;
@@ -450,6 +638,10 @@
       if (isManualPaused) togglePause();
     });
 
+    function cloneMatrix(matrix) {
+      return matrix.map(row => [...row]);
+    }
+
     function createPiece(type) {
       if (type === 'I') return [[0, 1, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0]];
       if (type === 'L') return [[0, 2, 0], [0, 2, 0], [0, 2, 2]];
@@ -470,20 +662,33 @@
       return matrix;
     }
 
-    function collide(arena, player) {
-      const [m, o] = [player.matrix, player.pos];
-      for (let y = 0; y < m.length; ++y) {
-        for (let x = 0; x < m[y].length; ++x) {
-          if (m[y][x] !== 0 && (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) return true;
+    function collideWithPos(arena, matrix, pos) {
+      for (let y = 0; y < matrix.length; ++y) {
+        for (let x = 0; x < matrix[y].length; ++x) {
+          if (matrix[y][x] !== 0 && (arena[y + pos.y] && arena[y + pos.y][x + pos.x]) !== 0) {
+            return true;
+          }
         }
       }
       return false;
     }
 
-    function merge(arena, player) {
-      player.matrix.forEach((row, y) => {
+    function collide(arena, p) {
+      return collideWithPos(arena, p.matrix, p.pos);
+    }
+
+    function getGhostPos(arena, p) {
+      const ghostPos = { x: p.pos.x, y: p.pos.y };
+      while (!collideWithPos(arena, p.matrix, { x: ghostPos.x, y: ghostPos.y + 1 })) {
+        ghostPos.y++;
+      }
+      return ghostPos;
+    }
+
+    function merge(arena, p) {
+      p.matrix.forEach((row, y) => {
         row.forEach((value, x) => {
-          if (value !== 0) arena[y + player.pos.y][x + player.pos.x] = value;
+          if (value !== 0) arena[y + p.pos.y][x + p.pos.x] = value;
         });
       });
     }
@@ -511,32 +716,35 @@
       }
 
       if (clearedLines > 0) {
+        SoundFX.lineClear();
         player.score += clearedLines * 10;
         updateScore();
-        triggerRoulette();
+        pendingRouletteQueue += clearedLines;
+        if (!isPaused) {
+          runNextRouletteInQueue();
+        }
       }
     }
 
+    function removeBottomRow() {
+      arena.pop();
+      arena.unshift(new Array(arena[0].length).fill(0));
+    }
+
     function drawBlockCell(ctx, x, y, color) {
-      // 기본 블록 채우기
       ctx.fillStyle = color;
       ctx.fillRect(x, y, 1, 1);
 
-      // 상단·좌측 하이라이트로 입체감 부여
       ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
       ctx.fillRect(x, y, 1, 0.12);
       ctx.fillRect(x, y, 0.12, 1);
 
-      // 하단·우측 음영
       ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
       ctx.fillRect(x, y + 0.88, 1, 0.12);
       ctx.fillRect(x + 0.88, y, 0.12, 1);
 
-      // 조각 내부 격자 무늬 (2x2 분할선 + 외곽선)
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
       ctx.lineWidth = 0.04;
-
-      // 내부 가로·세로 격자선
       ctx.beginPath();
       ctx.moveTo(x + 0.5, y);
       ctx.lineTo(x + 0.5, y + 1);
@@ -544,10 +752,25 @@
       ctx.lineTo(x + 1, y + 0.5);
       ctx.stroke();
 
-      // 조각 칸 외곽 테두리
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
       ctx.lineWidth = 0.06;
       ctx.strokeRect(x + 0.03, y + 0.03, 0.94, 0.94);
+    }
+
+    function drawGhostMatrix(matrix, offset, ctx) {
+      matrix.forEach((row, y) => {
+        row.forEach((value, x) => {
+          if (value !== 0) {
+            const gx = x + offset.x;
+            const gy = y + offset.y;
+            ctx.fillStyle = 'rgba(40, 40, 56, 0.12)';
+            ctx.fillRect(gx, gy, 1, 1);
+            ctx.strokeStyle = 'rgba(40, 40, 56, 0.45)';
+            ctx.lineWidth = 0.05;
+            ctx.strokeRect(gx + 0.05, gy + 0.05, 0.9, 0.9);
+          }
+        });
+      });
     }
 
     function drawMatrix(matrix, offset, ctx, withPattern = true) {
@@ -587,6 +810,16 @@
       }
     }
 
+    function drawMiniPiece(matrix, ctx) {
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, 5, 5);
+      if (matrix) {
+        const offsetX = (5 - matrix[0].length) / 2;
+        const offsetY = (5 - matrix.length) / 2;
+        drawMatrix(matrix, { x: offsetX, y: offsetY }, ctx, true);
+      }
+    }
+
     function drawNext() {
       nextContext.fillStyle = '#000';
       nextContext.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
@@ -599,27 +832,37 @@
         hiddenBox.style.display = 'none';
       }
 
-      if (player.next) {
-        const offsetX = (5 - player.next[0].length) / 2;
-        const offsetY = (5 - player.next.length) / 2;
-        drawMatrix(player.next, {x: offsetX, y: offsetY}, nextContext, true);
-      }
+      drawMiniPiece(player.next, nextContext);
+    }
+
+    function drawHold() {
+      drawMiniPiece(player.hold, holdContext);
     }
 
     function draw() {
       drawGridBackground(context, arena[0].length, arena.length);
-      drawMatrix(arena, {x: 0, y: 0}, context, true);
-      drawMatrix(player.matrix, player.pos, context, true);
+      drawMatrix(arena, { x: 0, y: 0 }, context, true);
+      if (player.matrix && isStarted && !isGameOver) {
+        const ghostPos = getGhostPos(arena, player);
+        drawGhostMatrix(player.matrix, ghostPos, context);
+        drawMatrix(player.matrix, player.pos, context, true);
+      }
       drawNext();
+      drawHold();
     }
 
     function updateDebuffUI() {
       const listEl = document.getElementById('active-debuffs');
+      const shieldEl = document.getElementById('shield-badge');
       const texts = [];
+
       if (activeDebuffs.hideNext) texts.push('• 다음 조각 숨김');
       if (activeDebuffs.speedLevel > 0) {
         const maxTag = activeDebuffs.speedLevel >= MAX_SPEED_LEVEL ? ' (최대)' : '';
         texts.push(`• 낙하 속도 증가 (Lv.${activeDebuffs.speedLevel}${maxTag})`);
+      }
+      if (activeDebuffs.reversePiecesLeft > 0) {
+        texts.push(`• 좌우 조작 반전 (${activeDebuffs.reversePiecesLeft}조각)`);
       }
 
       if (texts.length === 0) {
@@ -628,15 +871,19 @@
         listEl.innerHTML = texts.join('<br>');
       }
 
+      shieldEl.style.display = hasShield ? 'block' : 'none';
       dropInterval = Math.max(150, baseDropInterval - (activeDebuffs.speedLevel * SPEED_STEP_MS));
     }
 
     function showGameOver() {
       isGameOver = true;
       isManualPaused = false;
+      pendingRouletteQueue = 0;
       pauseOverlay.style.display = 'none';
       syncPauseButton();
+      SoundFX.gameOver();
       document.getElementById('final-score').innerText = `최종 점수: ${player.score}`;
+      document.getElementById('final-best').innerText = `최고 점수: ${bestScore}`;
       document.getElementById('gameover-overlay').style.display = 'flex';
     }
 
@@ -654,6 +901,8 @@
     function restartGame() {
       arena.forEach(row => row.fill(0));
       player.score = 0;
+      player.hold = null;
+      player.canHold = true;
       player.next = randomPiece();
       player.matrix = randomPiece();
       player.pos.y = 0;
@@ -661,6 +910,10 @@
 
       activeDebuffs.hideNext = false;
       activeDebuffs.speedLevel = 0;
+      activeDebuffs.reversePiecesLeft = 0;
+      hasShield = false;
+      pendingRouletteQueue = 0;
+
       dropCounter = 0;
       lastTime = performance.now();
       isPaused = false;
@@ -679,13 +932,26 @@
     document.getElementById('start-game-btn').addEventListener('click', startGame);
     document.getElementById('try-again-btn').addEventListener('click', restartGame);
 
-    function triggerRoulette() {
-      if (isGameOver) return;
+    function runNextRouletteInQueue() {
+      if (isGameOver || pendingRouletteQueue <= 0) {
+        isPaused = false;
+        syncPauseButton();
+        lastTime = performance.now();
+        return;
+      }
+
+      pendingRouletteQueue--;
       isPaused = true;
       syncPauseButton();
+
       const overlay = document.getElementById('roulette-overlay');
+      const heading = document.getElementById('roulette-heading');
       const wheel = document.getElementById('wheel');
       const status = document.getElementById('roulette-status');
+
+      heading.innerText = pendingRouletteQueue > 0
+        ? `🎰 운명의 룰렛 (남은 룰렛: ${pendingRouletteQueue + 1}회) 🎰`
+        : '🎰 줄 완성! 운명의 룰렛 🎰';
 
       overlay.style.display = 'flex';
       status.style.color = '#fff';
@@ -710,22 +976,29 @@
           overlay.style.display = 'none';
           return;
         }
+
         if (isBuff) {
+          SoundFX.buff();
           status.style.color = '#2ecc71';
-          const buffChoice = Math.floor(Math.random() * 3);
+          const buffChoice = Math.floor(Math.random() * 5);
+
           if (buffChoice === 0) {
             const currentDebuffKeys = [];
             if (activeDebuffs.hideNext) currentDebuffKeys.push('hideNext');
             if (activeDebuffs.speedLevel > 0) currentDebuffKeys.push('speedLevel');
+            if (activeDebuffs.reversePiecesLeft > 0) currentDebuffKeys.push('reverse');
 
             if (currentDebuffKeys.length > 0) {
               const targetKey = currentDebuffKeys[Math.floor(Math.random() * currentDebuffKeys.length)];
               if (targetKey === 'hideNext') {
                 activeDebuffs.hideNext = false;
                 status.innerHTML = '🎉 [버프] 디버프 제거!<br>(다음 조각 다시 보임)';
-              } else {
+              } else if (targetKey === 'speedLevel') {
                 activeDebuffs.speedLevel--;
                 status.innerHTML = '🎉 [버프] 디버프 제거!<br>(낙하 속도 1단계 완화)';
+              } else {
+                activeDebuffs.reversePiecesLeft = 0;
+                status.innerHTML = '🎉 [버프] 디버프 제거!<br>(좌우 조작 반전 해제)';
               }
             } else {
               status.innerHTML = '🎉 [버프] 디버프 제거!<br>(현재 걸린 디버프가 없습니다)';
@@ -733,40 +1006,57 @@
           } else if (buffChoice === 1) {
             player.score += 5;
             status.innerHTML = '🎉 [버프] 보너스 점수 +5 추가!';
-          } else {
+          } else if (buffChoice === 2) {
             player.score += 10;
             status.innerHTML = '🎉 [버프] 보너스 점수 +10 추가!';
+          } else if (buffChoice === 3) {
+            removeBottomRow();
+            status.innerHTML = '🎉 [버프] 맨 아래 1줄 삭제!';
+          } else {
+            hasShield = true;
+            status.innerHTML = '🛡️ [버프] 디버프 방어막 획득!<br>(다음 디버프 1회 차단)';
           }
         } else {
-          status.style.color = '#ff6b6b';
-          const debuffChoice = Math.floor(Math.random() * 3);
-          if (debuffChoice === 0) {
-            activeDebuffs.hideNext = true;
-            status.innerHTML = '💀 [디버프] 다음 조각 숨김!';
-          } else if (debuffChoice === 1) {
-            if (activeDebuffs.speedLevel < MAX_SPEED_LEVEL) {
-              activeDebuffs.speedLevel++;
-              status.innerHTML = `💀 [디버프] 조각 낙하 속도 증가! (Lv.${activeDebuffs.speedLevel})`;
-            } else {
-              status.innerHTML = `💀 [디버프] 이미 최대 중첩입니다! (Lv.${MAX_SPEED_LEVEL})`;
-            }
+          if (hasShield) {
+            hasShield = false;
+            SoundFX.buff();
+            status.style.color = '#2ecc71';
+            status.innerHTML = '🛡️ 방어막 발동!<br>디버프를 완벽하게 막아냈습니다!';
           } else {
-            player.score = Math.max(0, player.score - 5);
-            status.innerHTML = '💀 [디버프] 점수 -5 감소!';
+            SoundFX.debuff();
+            status.style.color = '#ff6b6b';
+            const debuffChoice = Math.floor(Math.random() * 4);
+
+            if (debuffChoice === 0) {
+              activeDebuffs.hideNext = true;
+              status.innerHTML = '💀 [디버프] 다음 조각 숨김!';
+            } else if (debuffChoice === 1) {
+              if (activeDebuffs.speedLevel < MAX_SPEED_LEVEL) {
+                activeDebuffs.speedLevel++;
+                status.innerHTML = `💀 [디버프] 조각 낙하 속도 증가! (Lv.${activeDebuffs.speedLevel})`;
+              } else {
+                status.innerHTML = `💀 [디버프] 이미 최대 중첩입니다! (Lv.${MAX_SPEED_LEVEL})`;
+              }
+            } else if (debuffChoice === 2) {
+              player.score = Math.max(0, player.score - 5);
+              status.innerHTML = '💀 [디버프] 점수 -5 감소!';
+            } else {
+              activeDebuffs.reversePiecesLeft = 2;
+              status.innerHTML = '💀 [디버프] 좌우 조작 반전!<br>(다음 2개 조각 동안 ← / → 반대)';
+            }
           }
         }
 
         updateScore();
         updateDebuffUI();
+        draw();
 
         setTimeout(() => {
           overlay.style.display = 'none';
           if (!isGameOver) {
-            isPaused = false;
-            syncPauseButton();
-            lastTime = performance.now();
+            runNextRouletteInQueue();
           }
-        }, 1500);
+        }, 1400);
       }, 2300);
     }
 
@@ -783,17 +1073,68 @@
       dropCounter = 0;
     }
 
+    function playerHardDrop() {
+      const ghostPos = getGhostPos(arena, player);
+      player.pos.y = ghostPos.y;
+      SoundFX.hardDrop();
+      merge(arena, player);
+      arenaSweep();
+      if (!isGameOver) {
+        playerReset();
+      }
+      dropCounter = 0;
+    }
+
+    function playerHold() {
+      if (!player.canHold || !player.matrix) return;
+      SoundFX.hold();
+
+      const currentTypeMatrix = cloneMatrix(player.matrix);
+      if (!player.hold) {
+        player.hold = currentTypeMatrix;
+        player.matrix = player.next;
+        player.next = randomPiece();
+      } else {
+        const tempHold = cloneMatrix(player.hold);
+        player.hold = currentTypeMatrix;
+        player.matrix = tempHold;
+      }
+
+      player.pos.y = 0;
+      player.pos.x = (arena[0].length / 2 | 0) - (player.matrix[0].length / 2 | 0);
+      player.canHold = false;
+      dropCounter = 0;
+
+      if (collide(arena, player)) {
+        draw();
+        showGameOver();
+      } else {
+        draw();
+      }
+    }
+
     function playerMove(offset) {
-      player.pos.x += offset;
-      if (collide(arena, player)) player.pos.x -= offset;
+      const actualOffset = activeDebuffs.reversePiecesLeft > 0 ? -offset : offset;
+      player.pos.x += actualOffset;
+      if (collide(arena, player)) {
+        player.pos.x -= actualOffset;
+      } else {
+        SoundFX.move();
+      }
     }
 
     function playerReset() {
+      if (activeDebuffs.reversePiecesLeft > 0) {
+        activeDebuffs.reversePiecesLeft--;
+        updateDebuffUI();
+      }
+
       if (!player.next) player.next = randomPiece();
       player.matrix = player.next;
       player.next = randomPiece();
       player.pos.y = 0;
       player.pos.x = (arena[0].length / 2 | 0) - (player.matrix[0].length / 2 | 0);
+      player.canHold = true;
 
       if (collide(arena, player)) {
         draw();
@@ -814,10 +1155,17 @@
           return;
         }
       }
+      SoundFX.rotate();
     }
 
     function updateScore() {
+      if (player.score > bestScore) {
+        bestScore = player.score;
+        localStorage.setItem(BEST_SCORE_KEY, String(bestScore));
+      }
       document.getElementById('score').innerText = player.score;
+      document.getElementById('best-score').innerText = bestScore;
+      document.getElementById('start-best-score').innerText = `BEST SCORE: ${bestScore}`;
     }
 
     let dropCounter = 0;
@@ -836,17 +1184,38 @@
 
     document.addEventListener('keydown', event => {
       if (!isStarted || isPaused || isManualPaused || isGameOver) return;
-      if ([37, 38, 39, 40].includes(event.keyCode)) {
+      if ([32, 37, 38, 39, 40].includes(event.keyCode)) {
         event.preventDefault();
       }
-      if (event.keyCode === 37) playerMove(-1);
-      else if (event.keyCode === 39) playerMove(1);
-      else if (event.keyCode === 40) playerDrop();
-      else if (event.keyCode === 38) playerRotate(1);
+      if (event.keyCode === 37) {
+        playerMove(-1);
+        draw();
+      } else if (event.keyCode === 39) {
+        playerMove(1);
+        draw();
+      } else if (event.keyCode === 40) {
+        playerDrop();
+        draw();
+      } else if (event.keyCode === 38) {
+        playerRotate(1);
+        draw();
+      } else if (event.keyCode === 32) {
+        playerHardDrop();
+        draw();
+      } else if (event.keyCode === 67 || event.keyCode === 16) {
+        playerHold();
+      }
     });
 
     const arena = createMatrix(12, 20);
-    const player = { pos: {x: 0, y: 0}, matrix: null, next: null, score: 0 };
+    const player = {
+      pos: { x: 0, y: 0 },
+      matrix: null,
+      next: null,
+      hold: null,
+      canHold: true,
+      score: 0
+    };
 
     playerReset();
     updateScore();

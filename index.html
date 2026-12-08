@@ -517,16 +517,48 @@
       }
     }
 
-    function drawMatrix(matrix, offset, ctx, withBorder = false) {
+    function drawBlockCell(ctx, x, y, color) {
+      // 기본 블록 채우기
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, 1, 1);
+
+      // 상단·좌측 하이라이트로 입체감 부여
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.fillRect(x, y, 1, 0.12);
+      ctx.fillRect(x, y, 0.12, 1);
+
+      // 하단·우측 음영
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      ctx.fillRect(x, y + 0.88, 1, 0.12);
+      ctx.fillRect(x + 0.88, y, 0.12, 1);
+
+      // 조각 내부 격자 무늬 (2x2 분할선 + 외곽선)
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 0.04;
+
+      // 내부 가로·세로 격자선
+      ctx.beginPath();
+      ctx.moveTo(x + 0.5, y);
+      ctx.lineTo(x + 0.5, y + 1);
+      ctx.moveTo(x, y + 0.5);
+      ctx.lineTo(x + 1, y + 0.5);
+      ctx.stroke();
+
+      // 조각 칸 외곽 테두리
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.lineWidth = 0.06;
+      ctx.strokeRect(x + 0.03, y + 0.03, 0.94, 0.94);
+    }
+
+    function drawMatrix(matrix, offset, ctx, withPattern = true) {
       matrix.forEach((row, y) => {
         row.forEach((value, x) => {
           if (value !== 0) {
-            ctx.fillStyle = colors[value];
-            ctx.fillRect(x + offset.x, y + offset.y, 1, 1);
-            if (withBorder) {
-              ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
-              ctx.lineWidth = 0.05;
-              ctx.strokeRect(x + offset.x + 0.025, y + offset.y + 0.025, 0.95, 0.95);
+            if (withPattern) {
+              drawBlockCell(ctx, x + offset.x, y + offset.y, colors[value]);
+            } else {
+              ctx.fillStyle = colors[value];
+              ctx.fillRect(x + offset.x, y + offset.y, 1, 1);
             }
           }
         });
@@ -570,7 +602,7 @@
       if (player.next) {
         const offsetX = (5 - player.next[0].length) / 2;
         const offsetY = (5 - player.next.length) / 2;
-        drawMatrix(player.next, {x: offsetX, y: offsetY}, nextContext, false);
+        drawMatrix(player.next, {x: offsetX, y: offsetY}, nextContext, true);
       }
     }
 

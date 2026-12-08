@@ -52,8 +52,8 @@
     }
     canvas {
       border: 2px solid #fff;
-      background-color: #000;
-      box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+      background-color: #ffffff;
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.15);
     }
     .side-panel {
       display: flex;
@@ -86,6 +86,7 @@
     }
     #next-canvas {
       border: 1px solid #555;
+      background-color: #000;
     }
     #next-hidden {
       display: none;
@@ -516,15 +517,42 @@
       }
     }
 
-    function drawMatrix(matrix, offset, ctx) {
+    function drawMatrix(matrix, offset, ctx, withBorder = false) {
       matrix.forEach((row, y) => {
         row.forEach((value, x) => {
           if (value !== 0) {
             ctx.fillStyle = colors[value];
             ctx.fillRect(x + offset.x, y + offset.y, 1, 1);
+            if (withBorder) {
+              ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
+              ctx.lineWidth = 0.05;
+              ctx.strokeRect(x + offset.x + 0.025, y + offset.y + 0.025, 0.95, 0.95);
+            }
           }
         });
       });
+    }
+
+    function drawGridBackground(ctx, cols, rows) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, cols, rows);
+
+      ctx.strokeStyle = '#d8dce2';
+      ctx.lineWidth = 0.04;
+
+      for (let x = 0; x <= cols; x++) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, rows);
+        ctx.stroke();
+      }
+
+      for (let y = 0; y <= rows; y++) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(cols, y);
+        ctx.stroke();
+      }
     }
 
     function drawNext() {
@@ -542,15 +570,14 @@
       if (player.next) {
         const offsetX = (5 - player.next[0].length) / 2;
         const offsetY = (5 - player.next.length) / 2;
-        drawMatrix(player.next, {x: offsetX, y: offsetY}, nextContext);
+        drawMatrix(player.next, {x: offsetX, y: offsetY}, nextContext, false);
       }
     }
 
     function draw() {
-      context.fillStyle = '#000';
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      drawMatrix(arena, {x: 0, y: 0}, context);
-      drawMatrix(player.matrix, player.pos, context);
+      drawGridBackground(context, arena[0].length, arena.length);
+      drawMatrix(arena, {x: 0, y: 0}, context, true);
+      drawMatrix(player.matrix, player.pos, context, true);
       drawNext();
     }
 

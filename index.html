@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>Tetris Roulette</title>
+  <style>
+    body {
+      background: #1a1a24;
+      color: #fff;
+      font-family: 'Malgun Gothic', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+      user-select: none;
+    }
+    .game-container {
+      display: flex;
+      gap: 24px;
+      align-items: flex-start;
+    }
+    canvas {
+      border: 2px solid #fff;
+      background-color: #000;
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+    }
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      width: 160px;
+    }
+    .box {
+      background: #282836;
+      border: 1px solid #444;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .box h3 {
+      margin: 0 0 8px 0;
+      font-size: 14px;
+      color: #aaa;
+    }
+    #score {
+      font-size: 26px;
+      font-weight: bold;
+      color: #FFE138;
+    }
+    #next-wrapper {
+      position: relative;
+      width: 100px;
+      height: 100px;
+      margin: 0 auto;
+    }
+    #next-canvas {
+      border: 1px solid #555;
+    }
+    #next-hidden {
+      display: none;
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: #111;
+      color: #ff4d4d;
+      font-size: 24px;
+      font-weight: bold;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #ff4d4d;
+    }
+    .debuff-list {
+      text-align: left;
+      font-size: 13px;
+      min-height: 50px;
+      color: #ff6b6b;
+      line-height: 1.5;
+    }
+    .controls {
+      margin-top: 16px;
+      font-size: 13px;
+      color: #bbb;
+    }
+
+    /* 룰렛 모달 스타일 */
+    #roulette-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.78);
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+    .roulette-modal {
+      background: #252533;
+      border: 2px solid #fff;
+      border-radius: 16px;
+      padding: 28px;
+      text-align: center;
+      width: 340px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+    }
+    .wheel-container {
+      position: relative;
+      width: 180px;
+      height: 180px;
+      margin: 20px auto;
+    }
+    .pointer {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0; height: 0;
+      border-left: 12px solid transparent;
+      border-right: 12px solid transparent;
+      border-top: 20px solid #FFE138;
+      z-index: 10;
+    }
+    #wheel {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 4px solid #fff;
+      box-sizing: border-box;
+      /* 50:50 파랑(버프) / 빨강(디버프) */
+      background: conic-gradient(#2ecc71 0deg 180deg, #e74c3c 180deg 360deg);
+      transition: transform 2.2s cubic-bezier(0.15, 0.85, 0.25, 1);
+      position: relative;
+    }
+    .wheel-label {
+      position: absolute;
+      top: 50%;
+      font-weight: bold;
+      font-size: 18px;
+      transform: translateY(-50%);
+      text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+    }
+    .label-buff { right: 24px; }
+    .label-debuff { left: 20px; }
+    #roulette-status {
+      font-size: 18px;
+      font-weight: bold;
+      margin-top: 10px;
+      min-height: 48px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-container">
+    <canvas id="tetris" width="240" height="400"></canvas>
+
+    <div class="side-panel">
+      <div class="box">
+        <h3>점수</h3>
+        <div id="score">0</div>
+      </div>
+
+      <div class="box">
+        <h3>다음 조각</h3>
+        <div id="next-wrapper">
+          <canvas id="next-canvas" width="100" height="100"></canvas>
+          <div id="next-hidden">???</div>
+        </div>
+      </div>
+
+      <div class="box">
+        <h3>적용 중인 디버프</h3>
+        <div id="active-debuffs" class="debuff-list">없음</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">← → : 이동 | ↓ : 빠르게 내리기 | ↑ : 회전</div>
+
+  <!-- 룰렛 모달 -->
+  <div id="roulette-overlay">
+    <div class="roulette-modal">
+      <h2 style="margin:0; font-size:20px;">🎰 줄 완성! 운명의 룰렛 🎰</h2>
+      <div class="wheel-container">
+        <div class="pointer"></div>
+        <div id="wheel">
+          <span class="wheel-label label-buff">버프</span>
+          <span class="wheel-label label-debuff">디버프</span>
+        </div>
+      </div>
+      <div id="roulette-status">룰렛이 돌아갑니다...</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('tetris');
+    const context = canvas.getContext('2d');
+    context.scale(20, 20);
+
+    const nextCanvas = document.getElementById('next-canvas');
+    const nextContext = nextCanvas.getContext('2d');
+    nextContext.scale(20, 20);
+
+    const colors = [null, '#FF0D72', '#0DC2FF', '#0DFF72', '#F538FF', '#FF8E0D', '#FFE138', '#3877FF'];
+    const pieces = 'ILJOTSZ';
+
+    // 게임 상태 및 디버프 관리
+    let isPaused = false;
+    let baseDropInterval = 1000;
+    let dropInterval = baseDropInterval;
+    let activeDebuffs = {
+      hideNext: false,
+      speedLevel: 0
+    };
+    let currentWheelRotation = 0;
+
+    function createPiece(type) {
+      if (type === 'I') return [[0, 1, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0], [0, 1, 0, 0]];
+      if (type === 'L') return [[0, 2, 0], [0, 2, 0], [0, 2, 2]];
+      if (type === 'J') return [[0, 3, 0], [0, 3, 0], [3, 3, 0]];
+      if (type === 'O') return [[4, 4], [4, 4]];
+      if (type === 'Z') return [[5, 5, 0], [0, 5, 5], [0, 0, 0]];
+      if (type === 'S') return [[0, 6, 6], [6, 6, 0], [0, 0, 0]];
+      if (type === 'T') return [[0, 7, 0], [7, 7, 7], [0, 0, 0]];
+    }
+
+    function randomPiece() {
+      return createPiece(pieces[pieces.length * Math.random() | 0]);
+    }
+
+    function createMatrix(w, h) {
+      const matrix = [];
+      while (h--) matrix.push(new Array(w).fill(0));
+      return matrix;
+    }
+
+    function collide(arena, player) {
+      const [m, o] = [player.matrix, player.pos];
+      for (let y = 0; y < m.length; ++y) {
+        for (let x = 0; x < m[y].length; ++x) {
+          if (m[y][x] !== 0 && (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) return true;
+        }
+      }
+      return false;
+    }
+
+    function merge(arena, player) {
+      player.matrix.forEach((row, y) => {
+        row.forEach((value, x) => {
+          if (value !== 0) arena[y + player.pos.y][x + player.pos.x] = value;
+        });
+      });
+    }
+
+    function rotate(matrix, dir) {
+      for (let y = 0; y < matrix.length; ++y) {
+        for (let x = 0; x < y; ++x) {
+          [matrix[x][y], matrix[y][x]] = [matrix[y][x], matrix[x][y]];
+        }
+      }
+      if (dir > 0) matrix.forEach(row => row.reverse());
+      else matrix.reverse();
+    }
+
+    function arenaSweep() {
+      let clearedLines = 0;
+      outer: for (let y = arena.length - 1; y >= 0; --y) {
+        for (let x = 0; x < arena[y].length; ++x) {
+          if (arena[y][x] === 0) continue outer;
+        }
+        const row = arena.splice(y, 1)[0].fill(0);
+        arena.unshift(row);
+        ++y;
+        clearedLines++;
+      }
+
+      if (clearedLines > 0) {
+        player.score += clearedLines * 10; // 한 줄당 10점 추가
+        updateScore();
+        triggerRoulette(); // 룰렛 발동
+      }
+    }
+
+    function drawMatrix(matrix, offset, ctx) {
+      matrix.forEach((row, y) => {
+        row.forEach((value, x) => {
+          if (value !== 0) {
+            ctx.fillStyle = colors[value];
+            ctx.fillRect(x + offset.x, y + offset.y, 1, 1);
+          }
+        });
+      });
+    }
+
+    function drawNext() {
+      nextContext.fillStyle = '#000';
+      nextContext.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+
+      const hiddenBox = document.getElementById('next-hidden');
+      if (activeDebuffs.hideNext) {
+        hiddenBox.style.display = 'flex';
+        return;
+      } else {
+        hiddenBox.style.display = 'none';
+      }
+
+      if (player.next) {
+        const offsetX = (5 - player.next[0].length) / 2;
+        const offsetY = (5 - player.next.length) / 2;
+        drawMatrix(player.next, {x: offsetX, y: offsetY}, nextContext);
+      }
+    }
+
+    function draw() {
+      context.fillStyle = '#000';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      drawMatrix(arena, {x: 0, y: 0}, context);
+      drawMatrix(player.matrix, player.pos, context);
+      drawNext();
+    }
+
+    function updateDebuffUI() {
+      const listEl = document.getElementById('active-debuffs');
+      const texts = [];
+      if (activeDebuffs.hideNext) texts.push('• 다음 조각 숨김');
+      if (activeDebuffs.speedLevel > 0) texts.push(`• 낙하 속도 증가 (Lv.${activeDebuffs.speedLevel})`);
+
+      if (texts.length === 0) {
+        listEl.innerHTML = '<span style="color:#888;">없음</span>';
+      } else {
+        listEl.innerHTML = texts.join('<br>');
+      }
+
+      // 속도 계산 (레벨당 200ms 감소, 최소 150ms)
+      dropInterval = Math.max(150, baseDropInterval - (activeDebuffs.speedLevel * 200));
+    }
+
+    // 50/50 룰렛 실행 함수
+    function triggerRoulette() {
+      isPaused = true;
+      const overlay = document.getElementById('roulette-overlay');
+      const wheel = document.getElementById('wheel');
+      const status = document.getElementById('roulette-status');
+
+      overlay.style.display = 'flex';
+      status.style.color = '#fff';
+      status.innerText = '룰렛이 돌아갑니다...';
+
+      // 50:50 확률 결정
+      const isBuff = Math.random() < 0.5;
+
+      // 목표 각도 계산 (0~180도: 버프 영역, 180~360도: 디버프 영역)
+      // CSS conic-gradient는 12시 방향(0도)부터 시계방향으로 그려짐
+      // 포인터가 12시(0도)에 있으므로 해당 각도가 위로 오려면 반시계(음수) 또는 360-각도만큼 회전
+      const targetAngleInSlice = isBuff
+        ? (Math.random() * 140 + 20)   // 버프 영역 (20~160도)
+        : (Math.random() * 140 + 200); // 디버프 영역 (200~340도)
+
+      const extraSpins = 360 * 5; // 5바퀴 회전
+      const finalTarget = 360 - targetAngleInSlice;
+      const currentMod = currentWheelRotation % 360;
+      currentWheelRotation += extraSpins + (finalTarget - currentMod + 360) % 360;
+
+      // 애니메이션 트리거
+      requestAnimationFrame(() => {
+        wheel.style.transform = `rotate(${currentWheelRotation}deg)`;
+      });
+
+      // 2.3초 후 결과 발표
+      setTimeout(() => {
+        if (isBuff) {
+          status.style.color = '#2ecc71';
+          const buffChoice = Math.floor(Math.random() * 3);
+          if (buffChoice === 0) {
+            // 랜덤 디버프 한개 제거
+            const currentDebuffKeys = [];
+            if (activeDebuffs.hideNext) currentDebuffKeys.push('hideNext');
+            if (activeDebuffs.speedLevel > 0) currentDebuffKeys.push('speedLevel');
+
+            if (currentDebuffKeys.length > 0) {
+              const targetKey = currentDebuffKeys[Math.floor(Math.random() * currentDebuffKeys.length)];
+              if (targetKey === 'hideNext') {
+                activeDebuffs.hideNext = false;
+                status.innerHTML = '🎉 [버프] 디버프 제거!<br>(다음 조각 다시 보임)';
+              } else {
+                activeDebuffs.speedLevel--;
+                status.innerHTML = '🎉 [버프] 디버프 제거!<br>(낙하 속도 1단계 완화)';
+              }
+            } else {
+              status.innerHTML = '🎉 [버프] 디버프 제거!<br>(현재 걸린 디버프가 없습니다)';
+            }
+          } else if (buffChoice === 1) {
+            player.score += 5;
+            status.innerHTML = '🎉 [버프] 보너스 점수 +5 추가!';
+          } else {
+            player.score += 10;
+            status.innerHTML = '🎉 [버프] 보너스 점수 +10 추가!';
+          }
+        } else {
+          status.style.color = '#ff6b6b';
+          const debuffChoice = Math.floor(Math.random() * 3);
+          if (debuffChoice === 0) {
+            activeDebuffs.hideNext = true;
+            status.innerHTML = '💀 [디버프] 다음 조각 숨김!';
+          } else if (debuffChoice === 1) {
+            activeDebuffs.speedLevel++;
+            status.innerHTML = '💀 [디버프] 조각 낙하 속도 증가!';
+          } else {
+            player.score = Math.max(0, player.score - 5);
+            status.innerHTML = '💀 [디버프] 점수 -5 감소!';
+          }
+        }
+
+        updateScore();
+        updateDebuffUI();
+
+        // 1.5초간 결과 보여준 뒤 게임 재개
+        setTimeout(() => {
+          overlay.style.display = 'none';
+          isPaused = false;
+          lastTime = performance.now();
+        }, 1500);
+      }, 2300);
+    }
+
+    function playerDrop() {
+      player.pos.y++;
+      if (collide(arena, player)) {
+        player.pos.y--;
+        merge(arena, player);
+        playerReset();
+        arenaSweep();
+      }
+      dropCounter = 0;
+    }
+
+    function playerMove(offset) {
+      player.pos.x += offset;
+      if (collide(arena, player)) player.pos.x -= offset;
+    }
+
+    function playerReset() {
+      if (!player.next) player.next = randomPiece();
+      player.matrix = player.next;
+      player.next = randomPiece();
+      player.pos.y = 0;
+      player.pos.x = (arena[0].length / 2 | 0) - (player.matrix[0].length / 2 | 0);
+
+      // 게임 오버 시 초기화
+      if (collide(arena, player)) {
+        arena.forEach(row => row.fill(0));
+        player.score = 0;
+        activeDebuffs.hideNext = false;
+        activeDebuffs.speedLevel = 0;
+        updateScore();
+        updateDebuffUI();
+      }
+    }
+
+    function playerRotate(dir) {
+      const pos = player.pos.x;
+      let offset = 1;
+      rotate(player.matrix, dir);
+      while (collide(arena, player)) {
+        player.pos.x += offset;
+        offset = -(offset + (offset > 0 ? 1 : -1));
+        if (offset > player.matrix[0].length) {
+          rotate(player.matrix, -dir);
+          player.pos.x = pos;
+          return;
+        }
+      }
+    }
+
+    function updateScore() {
+      document.getElementById('score').innerText = player.score;
+    }
+
+    let dropCounter = 0;
+    let lastTime = 0;
+
+    function update(time = 0) {
+      if (!isPaused) {
+        const deltaTime = time - lastTime;
+        lastTime = time;
+        dropCounter += deltaTime;
+        if (dropCounter > dropInterval) playerDrop();
+        draw();
+      }
+      requestAnimationFrame(update);
+    }
+
+    document.addEventListener('keydown', event => {
+      if (isPaused) return; // 룰렛 돌아가는 중에는 조작 방지
+      if (event.keyCode === 37) playerMove(-1);
+      else if (event.keyCode === 39) playerMove(1);
+      else if (event.keyCode === 40) playerDrop();
+      else if (event.keyCode === 38) playerRotate(1);
+    });
+
+    const arena = createMatrix(12, 20);
+    const player = { pos: {x: 0, y: 0}, matrix: null, next: null, score: 0 };
+
+    playerReset();
+    updateScore();
+    updateDebuffUI();
+    update();
+  </script>
+</body>
+</html>
